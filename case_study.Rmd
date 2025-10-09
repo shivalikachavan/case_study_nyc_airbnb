@@ -1,0 +1,127 @@
+---
+title: "Case Study"
+output: github_document
+---
+
+```{r setup, collapse=TRUE}
+library(tidyverse)
+library(ggridges)
+library(p8105.datasets)
+library(hexbin)
+knitr::opts_chunk$set(
+  fig.width = 6,
+  fig.asp = .6,
+  out.width = "90%"
+)
+
+theme_set(theme_minimal() + theme(legend.position = "bottom"))
+
+options(
+  ggplot2.continuous.colour = "viridis",
+  ggplot2.continuous.fill = "viridis"
+)
+
+scale_colour_discrete = scale_colour_viridis_d
+scale_fill_discrete = scale_fill_viridis_d
+```
+
+```{r}
+data(nyc_airbnb)
+```
+
+## Brainstorming Questions
+* Pick a neighborhood/borough and investigate price
+* Unit size and price
+* ZIP codes
+
+```{r}
+nyc_airbnb
+unique(pull(nyc_airbnb, room_type))
+unique(pull(nyc_airbnb, neighbourhood_group))
+
+
+nyc_airbnb |> 
+  filter(price < 500) |> 
+  ggplot(aes(x = price, color = room_type)) +
+  geom_bar() +
+  facet_grid(room_type~neighbourhood_group)
+
+nyc_airbnb |> 
+  filter(price >= 500) |> 
+  group_by(room_type, neighbourhood_group) |> 
+  summarize(
+    mean_price = mean(price),
+    median_price = median(price)
+  )
+
+nyc_airbnb |> 
+  filter(room_type == "Entire home/apt", price < 500) |> 
+  ggplot(aes(x = price, y = availability_365, color = neighbourhood_group)) +
+  geom_point()
+
+nyc_airbnb |> 
+  filter(room_type == "Entire home/apt", price < 500) |> 
+  ggplot(aes(x = lat, y = long, color = price)) +
+  geom_point(alpha = 0.5)
+```
+
+
+```{r}
+nyc_airbnb |> 
+  drop_na(price) |> 
+  # filter( == "Manhattan") |> 
+  group_by(room_type, neighbourhood_group) |> 
+  summarize(
+    median_price = median(price),
+    n = n_distinct(id)
+  ) 
+```
+
+```{r}
+nyc_airbnb |> 
+  ggplot(aes(x = price))+
+  geom_histogram() +
+  scale_x_continuous(limits = c(0, 1000))+
+  facet_grid(room_type~neighbourhood_group)
+```
+
+```{r}
+nyc_airbnb |> 
+  drop_na(price) |> 
+  filter(
+    neighbourhood_group == "Manhattan", 
+    price < 500, 
+    room_type == "Entire home/apt"
+    ) |>
+  mutate(neighbourhood = fct_reorder(neighbourhood, price)) |> 
+  ggplot(aes(x = neighbourhood, y = price))+
+  geom_violin() + 
+  theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5))
+```
+
+Look at extreme values
+```{r}
+nyc_airbnb |> 
+  filter(calculated_host_listings_count > 30) |> 
+  group_by(host_name) |> 
+  summarize(
+    calculated_host_listings_count = mean(calculated_host_listings_count)
+  )
+```
+
+Location
+```{r}
+nyc_airbnb |>  
+  drop_na(price) |> 
+  filter(
+    neighbourhood_group == "Manhattan", 
+    price < 1000, 
+    review_scores_location > 9,
+    room_type == "Entire home/apt"
+    ) |>
+  ggplot(aes(x = lat, y = long, color = review_scores_location)) +
+  geom_point(alpha = 0.5)
+```
+
+
+
